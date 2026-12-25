@@ -1,0 +1,61 @@
+--- a/sys/compat/linuxkpi/common/include/net/cfg80211.h
++++ b/sys/compat/linuxkpi/common/include/net/cfg80211.h
+@@ -194,6 +194,7 @@
+ 	uint8_t					he_gi;
+ 	uint8_t					he_ru_alloc;
+ 	uint8_t					eht_gi;
++	uint8_t					eht_ru_alloc;		/* enum nl80211_eht_ru_alloc */
+ };
+ 
+ struct ieee80211_rate {
+@@ -685,6 +686,50 @@
+ 	struct nl80211_sta_flag_update		sta_flags;
+ };
+ 
++/* A station's figures for one link of a multi-link station (ops->link_sta_statistics). */
++struct sta_bss_parameters {
++	uint8_t					flags;
++	uint8_t					dtim_period;
++	uint16_t				beacon_interval;
++};
++
++struct cfg80211_tid_stats;
++
++struct link_station_info {
++	uint64_t				filled;		/* enum nl80211_sta_info */
++	uint32_t				connected_time;
++	uint32_t				inactive_time;
++	uint64_t				assoc_at;
++	uint64_t				rx_bytes;
++	uint64_t				tx_bytes;
++	int8_t					signal;
++	int8_t					signal_avg;
++	uint8_t					chains;
++	int8_t					chain_signal[IEEE80211_MAX_CHAINS];
++	int8_t					chain_signal_avg[IEEE80211_MAX_CHAINS];
++	struct rate_info			txrate;
++	struct rate_info			rxrate;
++	uint32_t				rx_packets;
++	uint32_t				tx_packets;
++	uint32_t				tx_retries;
++	uint32_t				tx_failed;
++	uint32_t				rx_dropped_misc;
++	struct sta_bss_parameters		bss_param;
++	uint32_t				beacon_loss_count;
++	uint32_t				expected_throughput;
++	uint64_t				tx_duration;
++	uint64_t				rx_duration;
++	uint64_t				rx_beacon;
++	uint8_t					rx_beacon_signal_avg;
++	uint16_t				airtime_weight;
++	int8_t					ack_signal;
++	int8_t					avg_ack_signal;
++	struct cfg80211_tid_stats		*pertid;
++	uint32_t				rx_mpdu_count;
++	uint32_t				fcs_err_count;
++	uint8_t					addr[ETH_ALEN] __aligned(2);
++};
++
+ struct station_parameters {
+ 	/* XXX TODO */
+ 	int     sta_flags_mask, sta_flags_set;

@@ -1,0 +1,245 @@
+diff --git a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.h b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.h
+--- a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.h
++++ b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.h
+@@ -72,3 +72,4 @@
+   UINT8                        PhysEpNum;
+   UINT8                        EpType;
++  UINT8                        Interval;
+   UINT16                       MaxPacketSize;
+diff --git a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Core.c b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Core.c
+--- a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Core.c
++++ b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Core.c
+@@ -38,8 +38,12 @@
+   Status = gDS->SetMemorySpaceAttributes ((EFI_PHYSICAL_ADDRESS)(UINTN)Buffer, EFI_PAGES_TO_SIZE (Pages), EFI_MEMORY_UC);
+   if (EFI_ERROR (Status)) {
+     DEBUG ((EFI_D_ERROR, "DWC3: Failed to set memory attribs! Status = %r\n", Status));
++#if defined(FUXI_USB_DMA32)
++    gBS->FreePages ((EFI_PHYSICAL_ADDRESS)(UINTN)Buffer, Pages);
++#else
+     FreeAlignedPages (Buffer, Pages);
++#endif
+     return NULL;
+   }
+ 
+@@ -63,6 +67,10 @@
+ 
+   gDS->SetMemorySpaceAttributes ((EFI_PHYSICAL_ADDRESS)(UINTN)Buffer, EFI_PAGES_TO_SIZE (Pages), EFI_MEMORY_WB);
+ 
++#if defined(FUXI_USB_DMA32)
++  gBS->FreePages ((EFI_PHYSICAL_ADDRESS)(UINTN)Buffer, Pages);
++#else
+   FreeAlignedPages (Buffer, Pages);
++#endif
+ }
+ 
+diff --git a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Endpoint.c b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Endpoint.c
+--- a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Endpoint.c
++++ b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/Dwc3Endpoint.c
+@@ -215,5 +215,9 @@
+ 
+   Param1 = DWC3_DEPCFG_EP_NUMBER (PhysEpNum);
+ 
++  if (EpType == DWC3_DEPCMD_TYPE_INTR) {
++    Param1 |= DWC3_DEPCFG_BINTERVAL_M1 (Endpoint->Interval - 1);
++  }
++
+   if (EpType == DWC3_DEPCMD_TYPE_CONTROL) {
+     Param1 |= DWC3_DEPCFG_XFER_COMPLETE_EN | DWC3_DEPCFG_XFER_NOT_READY_EN;
+@@ -949,3 +953,5 @@
+-        Dwc3EnableEndpoint (Dev, Index, Dev->Endpoints[Index].EpType, BulkMaxPacket, FALSE);
++        Dwc3EnableEndpoint (Dev, Index, Dev->Endpoints[Index].EpType,
++          Dev->Endpoints[Index].EpType == DWC3_DEPCMD_TYPE_BULK ?
++            BulkMaxPacket : Dev->Endpoints[Index].MaxPacketSize, FALSE);
+       }
+ 
+diff --git a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.c b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.c
+--- a/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.c
++++ b/Silicon/Samsung/SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.c
+@@ -168,39 +168,5 @@
+   FuxiUsbFaultReport ();
+ }
+ 
+-// Samples the device link after RUN_STOP so a PHY that never reaches U0 is
+-// distinguishable from a controller that connects but never enumerates.
+-STATIC
+-VOID
+-FuxiSampleLink (
+-  IN DWC3_DEV  *Dev
+-  )
+-{
+-  UINT32 Last = 0xFFFFFFFF;
+-  UINT32 Register;
+-  UINT32 Pending;
+-  UINT32 Key;
+-  UINT32 Index;
+-
+-  for (Index = 0; Index <= 20; Index++) {
+-    Register = MmioRead32 (Dev->Base + DWC3_DSTS);
+-    Pending  = MmioRead32 (Dev->Base + DWC3_GEVNTCOUNT (0)) & DWC3_GEVNTCOUNT_MASK;
+-    Key      = (Register & (DWC3_DSTS_USBLNKST_MASK | DWC3_DSTS_CONNECTSPD)) |
+-               ((Pending != 0) ? BIT16 : 0);
+-
+-    if (Key != Last) {
+-      DEBUG ((DEBUG_ERROR,
+-              "FUXI LINK t=%ums DSTS=%08x link=%u speed=%u sofn=%u DCTL=%08x PHYCFG=%08x GEVNTCOUNT=%u\n",
+-              Index * 100, Register,
+-              DWC3_DSTS_USBLNKST (Register), Register & DWC3_DSTS_CONNECTSPD,
+-              (Register & DWC3_DSTS_SOFFN_MASK) >> 3,
+-              MmioRead32 (Dev->Base + DWC3_DCTL),
+-              MmioRead32 (Dev->Base + DWC3_GUSB2PHYCFG (0)), Pending));
+-      Last = Key;
+-    }
+-
+-    gBS->Stall (100000);
+-  }
+-}
+ #endif
+ 
+@@ -220,4 +220,5 @@
+   UINT8                        Index;
++  UINT8                        Interface;
+   UINT8                        PhysEpNum;
+   UINT8                        EpType;
+   UINT16                       MaxPacketSize;
+@@ -242,13 +243,5 @@
+   ConfigInfo = DeviceInfo->ConfigInfoTable[0];
+ 
+-  if (ConfigInfo->InterfaceInfoTable == NULL || ConfigInfo->InterfaceInfoTable[0] == NULL) {
+-    return EFI_INVALID_PARAMETER;
+-  }
+-
+-  InterfaceInfo = ConfigInfo->InterfaceInfoTable[0];
+-
+-  if (InterfaceInfo->InterfaceDescriptor == NULL || InterfaceInfo->EndpointDescriptorTable == NULL) {
++  if (ConfigInfo->ConfigDescriptor == NULL || ConfigInfo->InterfaceInfoTable == NULL) {
+     return EFI_INVALID_PARAMETER;
+   }
+ 
+@@ -270,34 +263,42 @@
+ #if defined(FUXI_USB_DMA32)
+-  DEBUG ((DEBUG_ERROR, "FUXI DWC3: S16 EP0 configured; configure Bulk endpoints\n"));
++  DEBUG ((DEBUG_ERROR, "FUXI DWC3: S16 EP0 configured; configure CDC endpoints\n"));
+ #endif
+-  for (Index = 0; Index < InterfaceInfo->InterfaceDescriptor->NumEndpoints; Index++) {
+-    EpDesc = InterfaceInfo->EndpointDescriptorTable[Index];
+-
+-    if (EpDesc == NULL) {
+-      continue;
+-    }
+-
+-    if ((EpDesc->Attributes & USB_ENDPOINT_TYPE_MASK) != USB_ENDPOINT_BULK) {
+-      DEBUG ((EFI_D_ERROR, "DWC3: Endpoint 0x%02x is not Bulk!\n", EpDesc->EndpointAddress));
+-      return EFI_UNSUPPORTED;
+-    }
+-
+-    EpType    = DWC3_DEPCMD_TYPE_BULK;
+-    PhysEpNum = (UINT8)(((EpDesc->EndpointAddress & 0x0F) << 1) |
+-                        ((EpDesc->EndpointAddress & USB_ENDPOINT_DIR_IN) ? 1 : 0));
+-
+-    if (PhysEpNum >= Dev->NumPhysicalEps) {
++  for (Interface = 0; Interface < ConfigInfo->ConfigDescriptor->NumInterfaces; Interface++) {
++    InterfaceInfo = ConfigInfo->InterfaceInfoTable[Interface];
++    if (InterfaceInfo == NULL || InterfaceInfo->InterfaceDescriptor == NULL ||
++        InterfaceInfo->EndpointDescriptorTable == NULL) {
+       return EFI_INVALID_PARAMETER;
+     }
+-
+-    MaxPacketSize = Dwc3MaxPacketSizeForSpeed (UsbEndpointBulk, Dev->Platform.MaximumSpeed);
+-
+-    Status = Dwc3EnableEndpoint (Dev, PhysEpNum, EpType, MaxPacketSize, FALSE);
+-    if (EFI_ERROR (Status)) {
+-      DEBUG ((EFI_D_ERROR, "DWC3: Failed to configure Physical EP %u! Status = %r\n", PhysEpNum, Status));
+-      return Status;
++    for (Index = 0; Index < InterfaceInfo->InterfaceDescriptor->NumEndpoints; Index++) {
++      EpDesc = InterfaceInfo->EndpointDescriptorTable[Index];
++      if (EpDesc == NULL) {
++        return EFI_INVALID_PARAMETER;
++      }
++      PhysEpNum = (UINT8)(((EpDesc->EndpointAddress & 0x0F) << 1) |
++                          ((EpDesc->EndpointAddress & USB_ENDPOINT_DIR_IN) ? 1 : 0));
++      if (PhysEpNum <= DWC3_EP0_IN || PhysEpNum >= Dev->NumPhysicalEps) {
++        return EFI_INVALID_PARAMETER;
++      }
++      switch (EpDesc->Attributes & USB_ENDPOINT_TYPE_MASK) {
++        case USB_ENDPOINT_BULK:
++          EpType = DWC3_DEPCMD_TYPE_BULK;
++          MaxPacketSize = Dwc3MaxPacketSizeForSpeed (UsbEndpointBulk, Dev->Platform.MaximumSpeed);
++          break;
++        case USB_ENDPOINT_INTERRUPT:
++          if (!EpDesc->Interval || EpDesc->Interval > 16 || !EpDesc->MaxPacketSize || EpDesc->MaxPacketSize > 64) {
++            return EFI_UNSUPPORTED;
++          }
++          EpType = DWC3_DEPCMD_TYPE_INTR;
++          MaxPacketSize = EpDesc->MaxPacketSize;
++          Dev->Endpoints[PhysEpNum].Interval = EpDesc->Interval;
++          break;
++        default:
++          return EFI_UNSUPPORTED;
++      }
++      Status = Dwc3EnableEndpoint (Dev, PhysEpNum, EpType, MaxPacketSize, FALSE);
++      if (EFI_ERROR (Status)) {
++        DEBUG ((EFI_D_ERROR, "DWC3: Failed to configure Physical EP %u! Status = %r\n", PhysEpNum, Status));
++        return Status;
++      }
+     }
+   }
+ 
+@@ -326,13 +326,10 @@
+     FuxiDumpFailureState (Dev, "run/stop");
+ #endif
+     return Status;
+   }
+-#if defined(FUXI_USB_DMA32)
+-  FuxiUsbSnapshotReport ();
+-  FuxiSampleLink (Dev);
+-#endif
+ 
++  // The caller must service EP0 as soon as the device is visible to the host.
+   return EFI_SUCCESS;
+ }
+ 
+@@ -741,3 +742,10 @@
+   Pages   = EFI_SIZE_TO_PAGES (Size);
+-  *Buffer = AllocateAlignedPages (Pages, SIZE_4KB);
++#if defined(FUXI_USB_DMA32)
++  EFI_PHYSICAL_ADDRESS Dma = MAX_UINT32;
++  EFI_STATUS Status = gBS->AllocatePages (AllocateMaxAddress, EfiBootServicesData, Pages, &Dma);
++  *Buffer = EFI_ERROR (Status) ? NULL : (VOID *)(UINTN)Dma;
++#else
++  *Buffer = AllocateAlignedPages (Pages, SIZE_4KB);
++#endif
+ 
+@@ -779,4 +787,8 @@
+     if (Dev->TransferBuffers[Index].Buffer == Buffer) {
++#if defined(FUXI_USB_DMA32)
++      gBS->FreePages ((EFI_PHYSICAL_ADDRESS)(UINTN)Buffer, Dev->TransferBuffers[Index].Pages);
++#else
+       FreeAlignedPages (Buffer, Dev->TransferBuffers[Index].Pages);
++#endif
+ 
+@@ -813,4 +825,10 @@
+   }
+ 
++  Status = UsbfnPlatformGetData (&Dev->Platform);
++  if (EFI_ERROR (Status)) {
++    return Status;
++  }
++  Dev->Base = Dev->Platform.ControllerBase;
++
+   Status = UsbfnPlatformPhyInit ();
+   if (EFI_ERROR (Status)) {
+@@ -991,14 +1009,6 @@
+     return EFI_OUT_OF_RESOURCES;
+   }
+ 
+-  Status = UsbfnPlatformGetData (&Dev->Platform);
+-  if (EFI_ERROR (Status)) {
+-    DEBUG ((EFI_D_ERROR, "DWC3: Unsupported platform! Status = %r\n", Status));
+-    FreePool (Dev);
+-    return Status;
+-  }
+-
+   Dev->Signature      = DWC3_DEV_SIGNATURE;
+-  Dev->Base           = Dev->Platform.ControllerBase;
+   Dev->NumPhysicalEps = DWC3_MAX_PHYSICAL_EP;
+   Dev->Speed          = UsbBusSpeedUnknown;

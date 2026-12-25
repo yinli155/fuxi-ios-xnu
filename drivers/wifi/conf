@@ -1,0 +1,46 @@
+# drivers/wifi/conf: Wi-Fi.
+# CONFIG_HAKIOS_<NAME>=y in a defconfig builds a driver into the kernel; "standard" files are always built.
+# tools/hakios-config.py reads this file; docs/drivers-config.md says what each word means and how it reaches XNU.
+
+driver WIFI_STACK
+	file    bsd/dev/hakios.lx.c
+	file    bsd/dev/hakios.sta.c
+	file    bsd/dev/hakios.apple80211.c
+	file    iokit/Kernel/hakios.wlan.cpp iokitcpp
+	requires QMI
+	help    Shared Linux/802.11 station and Darwin Apple80211 stack behind the Wi-Fi radio drivers
+
+driver WIFI
+	file    bsd/dev/hakios.wifi.c
+	file    bsd/dev/hakios.wlfw.c
+	requires QMI WIFI_STACK
+	help    Wi-Fi of the WCN6750 (wifi=1, wifi_step=N): the DSP that runs the radio's firmware, Linux's ath11k
+	help    (its object, made by tools/mk-ath11k.sh, is linked in only with this), a station, and the Apple80211
+	help    surface Darwin's wifid talks to. Needs fw-wifi/ from the phone
+
+driver FUXI_WIFI_PROBE
+	file    bsd/dev/hakios.fuxi_wifi_probe.c
+	default n
+	help    read Xiaomi 13 SM8550 WCN7850 PCIe 0 clocks, power switches, resets and pins (fuxi_wifi_probe=1); 2 also
+	help    reads PARF when the controller is powered, clocked and out of reset. Writes nothing
+
+driver FUXI_WIFI_POWER
+	file    bsd/dev/hakios.fuxi_wifi_power.c
+	requires FUXI_TOUCH
+	default n
+	help    Xiaomi 13 SM8550 WCN7850 power stage 1 (fuxi_wifi_power=1): the six rails voted on over RPMh, WLAN_EN up,
+	help    50 ms, then all of it undone at once (shared ldob15 and smpg4 left on). Needs FUXI_TOUCH for the RPMh helper
+
+driver FUXI_PCIE
+	file    bsd/dev/hakios.fuxi_pcie.c
+	requires FUXI_TOUCH
+	default n
+	help    Xiaomi 13 SM8550 WCN7850 PCIe 0 bring-up (fuxi_pcie=N, stop after stage N of 6; 0 = off), runs after
+	help    fuxi_wifi_power. fuxi_pcie_hold=1 keeps the link up. Shared rails are never released
+
+driver FUXI_WIFI
+	file    bsd/dev/hakios.fuxi_wifi.c
+	requires FUXI_PCIE WIFI_STACK
+	default n
+	help    Xiaomi 13 SM8550 WCN7850 Wi-Fi over PCIe/MHI/ath12k (fuxi_pcie=8): bridges ath12k.o with
+	help    PCIe MSI/SMMU, QRTR-over-MHI QMI, and /redwood/fw/ firmware and network files

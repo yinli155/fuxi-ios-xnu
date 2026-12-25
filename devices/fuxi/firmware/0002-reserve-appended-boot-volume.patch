@@ -1,0 +1,179 @@
+diff --git a/Platforms/Xiaomi/fuxiPkg/fuxi.dsc b/Platforms/Xiaomi/fuxiPkg/fuxi.dsc
+index 5919eaa..466523a 100644
+--- a/Platforms/Xiaomi/fuxiPkg/fuxi.dsc
++++ b/Platforms/Xiaomi/fuxiPkg/fuxi.dsc
+@@ -45,6 +45,9 @@
+   !error The stock DisplayDxe chain needs FUXI_VENDOR_HW = 1
+ !endif
+ 
++[PcdsFeatureFlag]
++  gSiliciumPkgTokenSpaceGuid.PcdReserveAppendedBootVolume|TRUE
++
+ [PcdsFixedAtBuild]
+   #
+   # DDR Memory
+diff --git a/Silicon/Silicium/SiliciumPkg/Sec/Sec.c b/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
+index aecca24..c427e28 100644
+--- a/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
++++ b/Silicon/Silicium/SiliciumPkg/Sec/Sec.c
+@@ -88,6 +88,113 @@ PrintFirmwareVersion (VOID)
+ }
+ #endif
+ 
++STATIC
++VOID
++ReserveAppendedBootVolume (
++  IN UINT64  Payload
++  )
++{
++  EFI_MEMORY_REGION_DESCRIPTOR      *Regions;
++  UINT8                             Count;
++  UINT64                            Prefix;
++  UINT64                            ImageBase;
++  UINT64                            ImageSize;
++  UINT64                            RegionEnd;
++  UINT64                            Start;
++  UINT64                            End;
++  CONST UINT8                       *Header;
++  EFI_PEI_HOB_POINTERS              Hob;
++  EFI_HOB_MEMORY_ALLOCATION_HEADER  *Conventional;
++  EFI_HOB_MEMORY_ALLOCATION_HEADER  *Allocation;
++  BOOLEAN                           ActiveHeap;
++
++  // Fuxi enters via a 512-byte BootShim followed by the FD and then the FAT.
++  Prefix = 512 + (UINT64)FixedPcdGet32 (PcdFdSize);
++  if ((Payload < Prefix) || ((Payload & 511) != 0)) {
++    return;
++  }
++
++  ImageBase = Payload - Prefix;
++  GetMemoryMap (&Regions, &Count);
++  Hob.Raw = GetHobList ();
++  for (UINTN Index = 0; Index < Count; ++Index) {
++    RegionEnd = Regions[Index].Address + Regions[Index].Length;
++    ActiveHeap = (Regions[Index].Address < Hob.HandoffInformationTable->EfiMemoryTop) &&
++                 (RegionEnd > Hob.HandoffInformationTable->EfiMemoryBottom);
++    if ((Regions[Index].HobOption != AddMem) ||
++        (Regions[Index].ResourceType != EFI_RESOURCE_SYSTEM_MEMORY) ||
++        (Regions[Index].MemoryType != EfiConventionalMemory) ||
++        ActiveHeap || (ImageBase < Regions[Index].Address) || (Payload >= RegionEnd))
++    {
++      continue;
++    }
++
++    // Read the packed Image header only after the whole prefix is known RAM.
++    Header    = (CONST UINT8 *)(UINTN)ImageBase;
++    ImageSize = ReadUnaligned64 ((CONST UINT64 *)(Header + 16));
++    if ((ReadUnaligned32 ((CONST UINT32 *)(Header + 56)) != SIGNATURE_32 ('A', 'R', 'M', 0x64)) ||
++        (ReadUnaligned64 ((CONST UINT64 *)(Header + 8)) != 0) ||
++        (ImageSize <= Prefix) || (ImageSize > RegionEnd - ImageBase) ||
++        (((ImageSize - Prefix) & 511) != 0))
++    {
++      return;
++    }
++
++    if (ReadUnaligned16 ((CONST UINT16 *)(UINTN)(Payload + 510)) != 0xAA55) {
++      return;
++    }
++
++    Start = Payload & ~(UINT64)(EFI_PAGE_SIZE - 1);
++    End   = ALIGN_VALUE (ImageBase + ImageSize, EFI_PAGE_SIZE);
++    if ((Start < Regions[Index].Address) || (End > RegionEnd) || (End <= Start)) {
++      return;
++    }
++
++    // DXE allocates the HOBs in order. Do not append a reservation overlapping
++    // the original conventional allocation, since DXE would reject the second.
++    Conventional = NULL;
++    for (Hob.Raw = GetFirstHob (EFI_HOB_TYPE_MEMORY_ALLOCATION);
++         Hob.Raw != NULL;
++         Hob.Raw = GetNextHob (EFI_HOB_TYPE_MEMORY_ALLOCATION, GET_NEXT_HOB (Hob)))
++    {
++      Allocation = &Hob.MemoryAllocation->AllocDescriptor;
++      if ((Allocation->MemoryBaseAddress >= End) ||
++          (Allocation->MemoryBaseAddress + Allocation->MemoryLength <= Start))
++      {
++        continue;
++      }
++
++      if ((Conventional != NULL) ||
++          (Allocation->MemoryType != EfiConventionalMemory) ||
++          (Allocation->MemoryBaseAddress != Regions[Index].Address) ||
++          (Allocation->MemoryLength != Regions[Index].Length))
++      {
++        return;
++      }
++
++      Conventional = Allocation;
++    }
++
++    if (Conventional == NULL) {
++      return;
++    }
++
++    Conventional->MemoryBaseAddress = Start;
++    Conventional->MemoryLength      = End - Start;
++    Conventional->MemoryType        = EfiReservedMemoryType;
++    if (Start > Regions[Index].Address) {
++      BuildMemoryAllocationHob (Regions[Index].Address, Start - Regions[Index].Address, EfiConventionalMemory);
++    }
++
++    if (End < RegionEnd) {
++      BuildMemoryAllocationHob (End, RegionEnd - End, EfiConventionalMemory);
++    }
++
++    DEBUG ((EFI_D_WARN, "SEC: reserved boot volume 0x%lx..0x%lx\n", Start, End));
++    return;
++  }
++}
++
+ STATIC
+ EFI_STATUS
+ InitializeMemory (VOID)
+@@ -206,6 +313,10 @@ SecMain (VOID)
+       }
+     }
+ 
++    if (FeaturePcdGet (PcdReserveAppendedBootVolume)) {
++      ReserveAppendedBootVolume (EntryArg.Payload);
++    }
++
+     BuildGuidDataHob (&gSiliciumEntryArgHobGuid, &EntryArg, sizeof (EntryArg));
+   }
+ 
+diff --git a/Silicon/Silicium/SiliciumPkg/Sec/Sec.inf b/Silicon/Silicium/SiliciumPkg/Sec/Sec.inf
+index 3a0a8a9..bb29eb0 100644
+--- a/Silicon/Silicium/SiliciumPkg/Sec/Sec.inf
++++ b/Silicon/Silicium/SiliciumPkg/Sec/Sec.inf
+@@ -40,6 +40,7 @@
+   PrePiHobListPointerLib
+   CacheMaintenanceLib
+   MemoryMapHelperLib
++  MemoryMapLib
+   MemoryInitPeiLib
+   PlatformPeiLib
+   SerialPortLib
+@@ -57,6 +58,9 @@
+ [Pcd]
+   gEfiMdeModulePkgTokenSpaceGuid.PcdFirmwareVersionString
+ 
++[FeaturePcd]
++  gSiliciumPkgTokenSpaceGuid.PcdReserveAppendedBootVolume
++
+ [FixedPcd]
+   gArmPlatformTokenSpaceGuid.PcdCPUCoresStackBase
+   gArmPlatformTokenSpaceGuid.PcdCPUCorePrimaryStackSize
+diff --git a/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dec b/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dec
+index 496c2f4..3f25b54 100644
+--- a/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dec
++++ b/Silicon/Silicium/SiliciumPkg/SiliciumPkg.dec
+@@ -17,6 +17,9 @@
+ [Protocols]
+   gKeypadDeviceProtocolGuid           = { 0xA412C1AC, 0x0295, 0x4AE3, { 0xB5, 0x9F, 0x52, 0x23, 0x1F, 0x26, 0x55, 0x4D } }
+ 
++[PcdsFeatureFlag]
++  gSiliciumPkgTokenSpaceGuid.PcdReserveAppendedBootVolume|FALSE|BOOLEAN|0x0000A500
++
+ [PcdsFixedAtBuild]
+   #
+   # Simple Frame Buffer

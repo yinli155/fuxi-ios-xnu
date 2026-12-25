@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.managedconfiguration.profiled-access</key>
+	<true/>
+	<key>com.apple.managedconfiguration.profiled.configurationprofiles</key>
+	<array>
+		<string>SilentNonUIInstallation</string>
+		<string>UIInstallation</string>
+		<string>Inspection</string>
+		<string>PopInstallationQueue</string>
+		<string>Removal</string>
+	</array>
+	<key>com.apple.managedconfiguration.profiled.get</key>
+	<array>
+		<string>NetworkExtension</string>
+		<string>MachineInfo</string>
+		<string>MDMInfo</string>
+	</array>
+	<key>com.apple.managedconfiguration.profilepurgatory.enter</key>
+	<true/>
+	<key>com.apple.managedconfiguration.profilepurgatory.exit</key>
+	<true/>
+	<key>com.apple.managedconfiguration.vpn-profile-access</key>
+	<true/>
+	<key>com.apple.private.networkextension.configuration</key>
+	<string>super</string>
+	<key>com.apple.private.neconfiguration-write-access</key>
+	<true/>
+	<key>com.apple.private.nehelper.privileged</key>
+	<true/>
+	<key>com.apple.SystemConfiguration.SCPreferences-write-access</key>
+	<true/>
+	<key>com.apple.private.system-keychain</key>
+	<true/>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>apple</string>
+		<string>com.apple.managed.vpn.shared</string>
+		<string>com.apple.certificates</string>
+		<string>com.apple.identities</string>
+	</array>
+	<key>platform-application</key>
+	<true/>
+</dict>
+</plist>

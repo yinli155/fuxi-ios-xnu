@@ -1,0 +1,24 @@
+# drivers/gpu/conf: the GPU.
+# CONFIG_HAKIOS_<NAME>=y in a defconfig builds a driver into the kernel; "standard" files are always built.
+# tools/hakios-config.py reads this file; docs/drivers-config.md says what each word means and how it reaches XNU.
+
+driver GPU_SERVICE
+	file    iokit/Kernel/hakios.gpu.cpp iokitcpp
+	default n
+	help    HakiosGPU, the IOKit DRM service through which Mesa, Metal and CoreAnimation submit GPU work
+
+driver ADRENO
+	file    bsd/dev/hakios.adreno.c
+	requires GPU_SERVICE
+	help    the Adreno 642L of the SC7280 woken step by step (adreno=N), with HakiosGPU (gpu=1, adreno_keep=1; docs/reference/metal.md). Needs the GPU's firmware from the phone (fw-gpu/)
+
+driver FUXI_GPU_PROBE
+	file    bsd/dev/hakios.fuxi_gpu_probe.c
+	default n
+	help    read Xiaomi 13 SM8550 GPU clock and power state (fuxi_gpu_probe=1)
+
+driver FUXI_ADRENO
+	file    bsd/dev/hakios.fuxi_adreno.c
+	requires GPU_SERVICE
+	default n
+	help    Xiaomi 13 SM8550 Adreno 740 GPU driver (fuxi_gpu=1..3, fuxi_gpu_speed=1..8) with HakiosGPU

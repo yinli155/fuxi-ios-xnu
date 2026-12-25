@@ -1,0 +1,24 @@
+#version 450
+layout(local_size_x=8, local_size_y=8, local_size_z=1) in;
+layout(set=0, binding=0, std430) readonly buffer Src { uint pixels[]; } source;
+layout(set=0, binding=1, std430) writeonly buffer Dst { uint pixels[]; } dest;
+layout(set=0, binding=2, std430) readonly buffer Dimensions {
+    uint srcPitch, dstPitch, width, height, rightOffset, bottomOffset;
+} p;
+
+void main()
+{
+    uvec2 xy = gl_GlobalInvocationID.xy;
+    if (xy.x >= p.width || xy.y >= p.height)
+        return;
+    uint top = (2u * xy.y) * p.srcPitch + 2u * xy.x;
+    uint a = source.pixels[top], b = source.pixels[top + p.rightOffset];
+    uint c = source.pixels[top + p.bottomOffset];
+    uint d = source.pixels[top + p.bottomOffset + p.rightOffset];
+    // Each 16-bit lane has room for four 8-bit channel values plus rounding.
+    const uint mask = 0x00ff00ffu, bias = 0x00020002u;
+    uint even = ((a & mask) + (b & mask) + (c & mask) + (d & mask) + bias) >> 2;
+    uint odd = (((a >> 8) & mask) + ((b >> 8) & mask) +
+                ((c >> 8) & mask) + ((d >> 8) & mask) + bias) >> 2;
+    dest.pixels[xy.y * p.dstPitch + xy.x] = (even & mask) | ((odd & mask) << 8);
+}

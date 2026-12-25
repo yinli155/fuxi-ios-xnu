@@ -1,0 +1,35 @@
+--- a/sys/compat/linuxkpi/common/include/net/mac80211.h
++++ b/sys/compat/linuxkpi/common/include/net/mac80211.h
+@@ -335,6 +335,8 @@
+ 	bool					use_short_slot;
+ 	bool					he_support;
+ 	bool					eht_support;
++	bool					eht_disable_mcs15;
++	bool					eht_80mhz_full_bw_ul_mumimo;
+ 	bool					csa_active;
+ 	bool					mu_mimo_owner;
+ 	bool					color_change_active;
+@@ -473,6 +475,7 @@
+ 	IEEE80211_HW_TX_STATUS_NO_AMPDU_LEN,
+ 	IEEE80211_HW_HANDLES_QUIET_CSA,
+ 	IEEE80211_HW_NO_VIRTUAL_MONITOR,
++	IEEE80211_HW_MLO_MCAST_MULTI_LINK_TX,
+ 
+ 	/* Keep last. */
+ 	NUM_IEEE80211_HW_FLAGS
+@@ -757,6 +760,7 @@
+ 	uint8_t					max_sp;
+ 	uint8_t					uapsd_queues;
+ 	uint16_t				valid_links;
++	uint16_t					eml_cap;		/* of the Multi-Link element */
+ 
+ 	struct ieee80211_link_sta		deflink;
+ 	struct ieee80211_link_sta		*link[IEEE80211_MLD_MAX_NUM_LINKS];	/* rcu? */
+@@ -1006,6 +1010,7 @@
+ 	int  (*sta_remove)(struct ieee80211_hw *, struct ieee80211_vif *, struct ieee80211_sta *);
+ 	int  (*sta_set_txpwr)(struct ieee80211_hw *, struct ieee80211_vif *, struct ieee80211_sta *);
+ 	void (*sta_statistics)(struct ieee80211_hw *, struct ieee80211_vif *, struct ieee80211_sta *, struct station_info *);
++	void (*link_sta_statistics)(struct ieee80211_hw *, struct ieee80211_vif *, struct ieee80211_link_sta *, struct link_station_info *);
+ 	void (*sta_pre_rcu_remove)(struct ieee80211_hw *, struct ieee80211_vif *, struct ieee80211_sta *);
+ 	int  (*sta_state)(struct ieee80211_hw *, struct ieee80211_vif *, struct ieee80211_sta *, enum ieee80211_sta_state, enum ieee80211_sta_state);
+ 	void (*sta_notify)(struct ieee80211_hw *, struct ieee80211_vif *, enum sta_notify_cmd, struct ieee80211_sta *);

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AppleLanguages</key>
+	<array>
+		<string>zh-Hans-CN</string>
+		<string>en-CN</string>
+	</array>
+	<key>AppleLocale</key>
+	<string>zh_CN</string>
+	<key>AppleLanguagesDidMigrate</key>
+	<string>20F66</string>
+</dict>
+</plist>

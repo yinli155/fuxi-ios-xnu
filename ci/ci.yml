@@ -1,0 +1,86 @@
+name: Repository Integrity & Clean-Room Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Static Gates, Config & Clean-Room Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify driver subsystem map and build config blocks
+        run: python3 tools/drivers-check.py
+
+      - name: Verify fuxi defconfig generation and boot-args budget
+        run: |
+          python3 tools/hakios-config.py defconfig fuxi
+          python3 tools/hakios-config.py check
+          rm -f .config
+
+      - name: Validate Python syntax across core tooling and device patches
+        run: |
+          python3 -m py_compile \
+            devices/fuxi/pack.py \
+            devices/fuxi/trust.py \
+            devices/fuxi/patches/uefi_loader_maxram_patch.py \
+            devices/fuxi/patches/uefi_cold_quiesce_patch.py \
+            devices/fuxi/patches/camera_dt_patch.py \
+            tools/drivers-check.py \
+            tools/hakios-config.py \
+            userland/mkjobs.py
+
+      - name: Validate Shell syntax for automation and kernel scripts
+        run: |
+          bash -n xnu/apply.sh xnu/export.sh xnu/sync-drivers.sh xnu-build.sh xnu-env.sh
+          for f in automation/*.sh; do
+            bash -n "$f"
+          done
+
+      - name: Clean-room compliance check (no proprietary blobs, images, or secrets)
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          repo = pathlib.Path(".")
+          forbidden_exts = {
+              ".img", ".ipsw", ".dmg", ".vhdx", ".mbn", ".fd", ".deb", ".ipa", ".mp4", ".log"
+          }
+          secret_pats = [
+              re.compile(r"\b(ghp_[A-Za-z0-9]{30,}|gho_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b"),
+              re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+              re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
+          ]
+          errors = []
+          for fp in repo.rglob("*"):
+              if not fp.is_file() or ".git" in fp.parts:
+                  continue
+              rel = fp.relative_to(repo).as_posix()
+              if fp.suffix.lower() in forbidden_exts:
+                  errors.append(f"Forbidden extension: {rel}")
+              if fp.stat().st_size <= 2 * 1024 * 1024:
+                  data = fp.read_bytes()
+                  if b"\x00" not in data[:4096]:
+                      txt = data.decode("utf-8", "ignore")
+                      for pat in secret_pats:
+                          if pat.search(txt):
+                              errors.append(f"Secret pattern matched in {rel}")
+                              break
+          if errors:
+              print("\n".join(errors), file=sys.stderr)
+              sys.exit(1)
+          print("Clean-room audit passed: 0 forbidden files, 0 secret leaks.")
+          PY

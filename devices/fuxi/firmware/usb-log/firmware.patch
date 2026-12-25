@@ -1,0 +1,43 @@
+diff --git a/Platforms/Xiaomi/fuxiPkg/fuxi.dsc b/Platforms/Xiaomi/fuxiPkg/fuxi.dsc
+--- a/Platforms/Xiaomi/fuxiPkg/fuxi.dsc
++++ b/Platforms/Xiaomi/fuxiPkg/fuxi.dsc
+@@ -34,3 +34,4 @@
+   FUXI_VENDOR_HW                = 0
++  FUXI_USB_LOG                  = 0
+ 
+   #
+@@ -93,5 +94,9 @@
+   ConfigurationMapLib|fuxiPkg/Library/ConfigurationMapLib/ConfigurationMapLib.inf
+ 
++!if $(FUXI_USB_LOG) == 1
++  PlatformUsbfnLib|fuxiPkg/Library/FuxiUsbfnLib/FuxiUsbfnRouteLib.inf
++!endif
++
+ [Components]
+   #
+@@ -107,5 +112,14 @@
+   fuxiPkg/Drivers/FuxiKeyInputDxe/FuxiKeyInputDxe.inf
+   DarwinBootPkg/Driver/DarwinBoot.inf
+ 
++!if $(FUXI_USB_LOG) == 1
++  SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf {
++    <BuildOptions>
++      *_*_*_CC_FLAGS = -DFUXI_USB_DMA32=1 -DFUXI_USB_KEEP_PHY=1
++  }
++  fuxiPkg/Drivers/FuxiUsbLogDxe/FuxiUsbLogDxe.inf
++!endif
++
+ [LibraryClasses]
+diff --git a/Platforms/Xiaomi/fuxiPkg/Include/DXE.inc b/Platforms/Xiaomi/fuxiPkg/Include/DXE.inc
+--- a/Platforms/Xiaomi/fuxiPkg/Include/DXE.inc
++++ b/Platforms/Xiaomi/fuxiPkg/Include/DXE.inc
+@@ -124,4 +124,9 @@
+   INF MdeModulePkg/Bus/Usb/UsbKbDxe/UsbKbDxe.inf
+   INF MdeModulePkg/Bus/Usb/UsbMassStorageDxe/UsbMassStorageDxe.inf
+ 
++!if $(FUXI_USB_LOG) == 1
++  INF SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf
++  INF fuxiPkg/Drivers/FuxiUsbLogDxe/FuxiUsbLogDxe.inf
++!endif
++
+ !if $(FUXI_VENDOR_HW) == 1

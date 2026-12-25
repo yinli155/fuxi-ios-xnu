@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a kernel, driver, power, display, or userland issue on Xiaomi 13 (fuxi)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: subsystem
+    attributes:
+      label: Subsystem
+      options:
+        - XNU Kernel & PMAP / Memory
+        - Display / 120Hz DPU / Anti-Snowscreen
+        - Adreno 740 GPU & Custom Metal Stack
+        - Iris v3 VPU (Video Decode / Encode)
+        - Power Management / Standby / Thermal
+        - UFS 4.0 Storage & APFS
+        - Wi-Fi 7 / Bluetooth / 5G Modem / VPN
+        - Userland / Apple ID / Rootless / Passcode & Face ID
+        - UEFI Boot Chain & Loader Return
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem Description
+      placeholder: Describe the observed behavior and expected behavior clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce & Boot Args
+      placeholder: Provide exact boot arguments, build flags, and reproduction steps.
+    validations:
+      required: true
+  - type: checkboxes
+    id: compliance
+    attributes:
+      label: Clean-Room Compliance
+      options:
+        - label: Confirmed no proprietary firmware, IPSW binaries, or private credentials are attached.
+          required: true

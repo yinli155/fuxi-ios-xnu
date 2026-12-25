@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="fuxi-ios-xnu — Bare-Metal Darwin XNU 8796.121.2 and iOS 16.5 Port for Xiaomi 13 SM8550">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="52%" stop-color="#0D1526"/>
+      <stop offset="100%" stop-color="#09101D"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="18%" cy="30%" r="48%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#2563EB" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#070B14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="86%" cy="72%" r="45%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.18"/>
+      <stop offset="65%" stop-color="#0EA5E9" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#070B14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="20%" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="80%" stop-color="#818CF8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="65%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#93C5FD"/>
+    </linearGradient>
+    <linearGradient id="chipStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.7" stroke-opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Base container -->
+  <rect width="1200" height="320" rx="16" fill="url(#bgGrad)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#glowLeft)"/>
+  <rect width="1200" height="320" rx="16" fill="url(#glowRight)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="15" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Top precision light bar -->
+  <rect x="80" y="0" width="1040" height="2" fill="url(#accentLine)"/>
+
+  <!-- Subtle silicon trace lines (right decorative motif) -->
+  <g stroke="#334155" stroke-width="1.2" fill="none" opacity="0.55">
+    <path d="M 880 68 L 930 68 L 950 88 L 1140 88"/>
+    <path d="M 900 94 L 944 94 L 964 114 L 1160 114"/>
+    <path d="M 880 226 L 930 226 L 950 206 L 1140 206"/>
+    <path d="M 900 250 L 948 250 L 968 230 L 1160 230"/>
+    <circle cx="950" cy="88" r="2.5" fill="#38BDF8"/>
+    <circle cx="964" cy="114" r="2.5" fill="#818CF8"/>
+    <circle cx="950" cy="206" r="2.5" fill="#38BDF8"/>
+    <circle cx="968" cy="230" r="2.5" fill="#818CF8"/>
+  </g>
+
+  <!-- Right-side stylized SoC emblem -->
+  <g transform="translate(970, 92)">
+    <rect x="0" y="0" width="136" height="136" rx="22" fill="#0B1324" stroke="url(#chipStroke)" stroke-width="1.8"/>
+    <rect x="14" y="14" width="108" height="108" rx="14" fill="#0F1B33" stroke="#1E3A5F" stroke-width="1"/>
+    <!-- Pins -->
+    <g stroke="#38BDF8" stroke-width="2" stroke-linecap="round" opacity="0.7">
+      <line x1="34" y1="-10" x2="34" y2="0"/><line x1="56" y1="-10" x2="56" y2="0"/>
+      <line x1="80" y1="-10" x2="80" y2="0"/><line x1="102" y1="-10" x2="102" y2="0"/>
+      <line x1="34" y1="136" x2="34" y2="146"/><line x1="56" y1="136" x2="56" y2="146"/>
+      <line x1="80" y1="136" x2="80" y2="146"/><line x1="102" y1="136" x2="102" y2="146"/>
+      <line x1="-10" y1="34" x2="0" y2="34"/><line x1="-10" y1="56" x2="0" y2="56"/>
+      <line x1="-10" y1="80" x2="0" y2="80"/><line x1="-10" y1="102" x2="0" y2="102"/>
+      <line x1="136" y1="34" x2="146" y2="34"/><line x1="136" y1="56" x2="146" y2="56"/>
+      <line x1="136" y1="80" x2="146" y2="80"/><line x1="136" y1="102" x2="146" y2="102"/>
+    </g>
+    <text x="68" y="57" text-anchor="middle" fill="#38BDF8" font-family="'Segoe UI', 'SF Pro Display', -apple-system, sans-serif" font-size="11" font-weight="700" letter-spacing="2.2">SM8550</text>
+    <text x="68" y="83" text-anchor="middle" fill="#F8FAFC" font-family="'Segoe UI', 'SF Pro Display', -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="1.2">XNU</text>
+    <text x="68" y="104" text-anchor="middle" fill="#94A3B8" font-family="'Cascadia Code', 'JetBrains Mono', monospace" font-size="10.5" letter-spacing="0.8">ARM64 · 22.5</text>
+  </g>
+
+  <!-- Left-side typography & metadata -->
+  <g transform="translate(68, 66)">
+    <!-- Eyebrow pill -->
+    <rect x="0" y="0" width="332" height="26" rx="13" fill="#0F1F3A" stroke="#1D4ED8" stroke-opacity="0.65" stroke-width="1"/>
+    <circle cx="15" cy="13" r="3.5" fill="#38BDF8"/>
+    <text x="27" y="17" fill="#93C5FD" font-family="'Cascadia Code', 'JetBrains Mono', monospace" font-size="11.5" font-weight="600" letter-spacing="1.1">BARE-METAL DARWIN / IOS 16.5 PORT</text>
+
+    <!-- Main project title -->
+    <text x="0" y="92" fill="url(#titleGrad)" font-family="'Segoe UI', 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif" font-size="58" font-weight="800" letter-spacing="-1.2">fuxi-ios-xnu</text>
+
+    <!-- Subtitle -->
+    <text x="2" y="128" fill="#CBD5E1" font-family="'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="400">
+      Xiaomi 13 (fuxi / Snapdragon 8 Gen 2) Full-Stack XNU 8796.121.2 Bare-Metal Architecture
+    </text>
+
+    <!-- Spec bar -->
+    <g transform="translate(0, 158)" font-family="'Cascadia Code', 'JetBrains Mono', monospace" font-size="11.5">
+      <rect x="0" y="0" width="118" height="28" rx="6" fill="#0F172A" stroke="#1E293B"/>
+      <text x="59" y="18" text-anchor="middle" fill="#38BDF8" font-weight="600">10.1 GB RAM</text>
+
+      <rect x="128" y="0" width="128" height="28" rx="6" fill="#0F172A" stroke="#1E293B"/>
+      <text x="192" y="18" text-anchor="middle" fill="#E2E8F0">120Hz OLED DPU</text>
+
+      <rect x="266" y="0" width="136" height="28" rx="6" fill="#0F172A" stroke="#1E293B"/>
+      <text x="334" y="18" text-anchor="middle" fill="#A5B4FC">Adreno 740 Metal</text>
+
+      <rect x="412" y="0" width="114" height="28" rx="6" fill="#0F172A" stroke="#1E293B"/>
+      <text x="469" y="18" text-anchor="middle" fill="#E2E8F0">Iris v3 VPU</text>
+
+      <rect x="536" y="0" width="126" height="28" rx="6" fill="#0F172A" stroke="#1E293B"/>
+      <text x="599" y="18" text-anchor="middle" fill="#34D399">Sub-Watt Idle</text>
+
+      <rect x="672" y="0" width="120" height="28" rx="6" fill="#0F172A" stroke="#1E293B"/>
+      <text x="732" y="18" text-anchor="middle" fill="#E2E8F0">Wi-Fi 7 · 5G</text>
+    </g>
+  </g>
+</svg>

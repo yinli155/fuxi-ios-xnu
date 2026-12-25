@@ -1,0 +1,31 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = FuxiUsbLogDxe
+  FILE_GUID = B5953CB3-5B18-4AA9-B3A6-A2BA2DD9845E
+  MODULE_TYPE = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT = FuxiUsbLogEntry
+
+[Sources]
+  FuxiUsbLogDxe.c
+  FuxiUsbLogWire.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  CryptoPkg/CryptoPkg.dec
+
+[LibraryClasses]
+  BaseCryptLib
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  MemoryAllocationLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiUsbFunctionIoProtocolGuid
+
+[Depex]
+  gEfiUsbFunctionIoProtocolGuid

@@ -1,0 +1,119 @@
+diff --git a/Platforms/Xiaomi/fuxiPkg/Drivers/FuxiBootMemoryDxe/FuxiBootMemoryDxe.c b/Platforms/Xiaomi/fuxiPkg/Drivers/FuxiBootMemoryDxe/FuxiBootMemoryDxe.c
+--- a/Platforms/Xiaomi/fuxiPkg/Drivers/FuxiBootMemoryDxe/FuxiBootMemoryDxe.c
++++ b/Platforms/Xiaomi/fuxiPkg/Drivers/FuxiBootMemoryDxe/FuxiBootMemoryDxe.c
+@@ -445,7 +445,7 @@
+ };
+ 
+ STATIC
+-VOID
++EFI_STATUS
+ PublishVolume (
+   IN UINT64  Start,
+   IN UINT64  Size
+@@ -454,6 +454,11 @@ PublishVolume (
+   EFI_STATUS  Status;
+   EFI_HANDLE  Handle;
+ 
++  // A single Block I/O instance owns these backing fields for its lifetime.
++  if (mVolumeHandle != NULL) {
++    return EFI_ALREADY_STARTED;
++  }
++
+   mRamBase                = (UINT8 *)(UINTN)Start;
+   mMedia.MediaId          = 1;
+   mMedia.RemovableMedia   = FALSE;
+@@ -476,7 +481,7 @@ PublishVolume (
+                   );
+   DEBUG ((DEBUG_ERROR, "FUXIMEM: volume block device 0x%lx size 0x%lx %r\n", Start, Size, Status));
+   if (EFI_ERROR (Status)) {
+-    return;
++    return Status;
+   }
+ 
+   mVolumeHandle = Handle;
+@@ -534,6 +539,8 @@ PublishVolume (
+ 
+     DEBUG ((DEBUG_ERROR, "FUXIMEM: after connect: %u block, %u disk, %u file system\n", Blocks, Disks, Volumes));
+   }
++
++  return EFI_SUCCESS;
+ }
+ 
+ //
+@@ -543,7 +550,7 @@ PublishVolume (
+ // never reaches the firmware).
+ //
+ STATIC
+-VOID
++BOOLEAN
+ PublishPayload (
+   IN UINT64  Base
+   )
+@@ -554,7 +561,7 @@ PublishPayload (
+ 
+   if ((Base == 0) || ((Base & 0x1FF) != 0)) {
+     DEBUG ((DEBUG_ERROR, "FUXIMEM: no payload volume (x1 0x%lx)\n", Base));
+-    return;
++    return FALSE;
+   }
+ 
+   Bpb = (CONST UINT8 *)(UINTN)Base;
+@@ -563,7 +570,7 @@ PublishPayload (
+           Bpb[0], Bpb[1], Bpb[2], Bpb[3], Bpb[0x1FF], Bpb[0x1FE]));
+   if (*(UINT16 *)(Bpb + 0x1FE) != 0xAA55) {
+     DEBUG ((DEBUG_ERROR, "FUXIMEM: x1 0x%lx is not a FAT boot sector or MBR\n", Base));
+-    return;
++    return FALSE;
+   }
+ 
+   //
+@@ -597,11 +604,11 @@ PublishPayload (
+ 
+   if ((SectorBytes != RAM_BLOCK_SIZE) || (TotalSectors == 0)) {
+     DEBUG ((DEBUG_ERROR, "FUXIMEM: payload sector %u total %u is unusable\n", SectorBytes, TotalSectors));
+-    return;
++    return FALSE;
+   }
+ 
+   DEBUG ((DEBUG_ERROR, "FUXIMEM: payload volume at 0x%lx, %u sectors\n", Base, TotalSectors));
+-  PublishVolume (Base, (UINT64)TotalSectors * SectorBytes);
++  return !EFI_ERROR (PublishVolume (Base, (UINT64)TotalSectors * SectorBytes));
+ }
+ 
+ STATIC
+@@ -641,8 +648,7 @@ PublishInitrd (
+     return FALSE;
+   }
+ 
+-  PublishVolume (Start, End - Start);
+-  return TRUE;
++  return !EFI_ERROR (PublishVolume (Start, End - Start));
+ }
+ 
+ EFI_STATUS
+@@ -655,6 +661,7 @@ FuxiBootMemoryDxeEntry (
+   EFI_HOB_GUID_TYPE  *Hob;
+   UINT64             Dtb;
+   UINT64             Payload;
++  BOOLEAN            PayloadPublished;
+ 
+   Hob = GetFirstGuidHob (&gSiliciumEntryArgHobGuid);
+   if (Hob == NULL) {
+@@ -672,14 +679,15 @@ FuxiBootMemoryDxeEntry (
+   // a tree the previous stage did not hand over must not cost the menu its only
+   // volume.
+   //
+-  PublishPayload (Payload);
++  PayloadPublished = PublishPayload (Payload);
+ 
+   if ((Dtb == 0) || ((Dtb & 3) != 0) || (FdtCheckHeader ((VOID *)(UINTN)Dtb) != 0)) {
+     DEBUG ((DEBUG_ERROR, "FUXIMEM: x0 0x%lx is not a device tree\n", Dtb));
+   } else {
+     DEBUG ((DEBUG_ERROR, "FUXIMEM: device tree at 0x%lx, %u bytes\n", Dtb, (UINT32)FdtTotalSize ((VOID *)(UINTN)Dtb)));
+     AddMemory ((VOID *)(UINTN)Dtb);
+-    if (!PublishInitrd ((VOID *)(UINTN)Dtb)) {
++    // ABL may also supply an initrd. Never replace the published payload.
++    if (!PayloadPublished && !PublishInitrd ((VOID *)(UINTN)Dtb)) {
+       DEBUG ((DEBUG_ERROR, "FUXIMEM: no initrd volume\n"));
+     }
+   }

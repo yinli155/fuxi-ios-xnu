@@ -1,0 +1,97 @@
+# Which subsystem directory each driver of the kernel lives in, and where it goes in Apple's XNU tree.
+#
+#   <subsystem>  <path in the XNU tree>
+#
+# The repository file is drivers/<subsystem>/<file name>. xnu/apply.sh copies each of them to its path in the tree,
+# xnu/export.sh copies them back, tools/drivers-check.py (and CI) checks that this list and the directories agree.
+# A new hakios.* file in bsd/dev/ or iokit/Kernel/ has to be listed here: export.sh refuses to guess.
+#
+# Subsystems: input storage gpu camera video haptic audio power wifi bluetooth modem net core
+
+input    bsd/dev/hakios.goodix.c
+input    bsd/dev/hakios.focaltech_fw.h
+input    bsd/dev/hakios.input.c
+input    bsd/dev/hakios.buttons.c
+input    bsd/dev/hakios.virtio_input.c
+input    bsd/dev/hakios.fuxi_touch.c
+input    bsd/dev/hakios.fuxi_touch_board.h
+input    bsd/dev/hakios.fuxi_touch_dma.h
+input    bsd/dev/hakios.fuxi_spi_clock.h
+input    bsd/dev/hakios.fuxi_fts_protocol.c
+input    bsd/dev/hakios.fuxi_fts_protocol.h
+input    bsd/dev/hakios.fuxi_fts_core.c
+input    bsd/dev/hakios.fuxi_fts_core.h
+input    bsd/dev/hakios.fuxi_geni_spi.c
+input    bsd/dev/hakios.fuxi_geni_spi.h
+input    bsd/dev/hakios.fuxi_rpmh.c
+input    bsd/dev/hakios.fuxi_rpmh.h
+
+storage  bsd/dev/hakios.ufs.c
+storage  bsd/dev/hakios.ufshc.c
+storage  bsd/dev/hakios.ufshc.h
+storage  bsd/dev/hakios.sparse.c
+storage  bsd/dev/hakios.image.c
+storage  bsd/dev/hakios.apfs_check.c
+storage  bsd/dev/hakios.fuxi_ufs_probe.c
+storage  bsd/dev/hakios.virtio_blk.c
+
+gpu      bsd/dev/hakios.fuxi_gpu_probe.c
+gpu      bsd/dev/hakios.fuxi_adreno.c
+gpu      bsd/dev/hakios.adreno.c
+gpu      iokit/Kernel/hakios.gpu.cpp
+
+camera   bsd/dev/hakios.camera.c
+camera   bsd/dev/hakios.fuxi_camera.c
+camera   bsd/dev/hakios.torch.c
+
+video    bsd/dev/hakios.fuxi_vdec.c
+
+haptic   bsd/dev/hakios.haptic.c
+haptic   bsd/dev/hakios.fuxi_haptic.c
+
+audio    bsd/dev/hakios.adsp.c
+audio    bsd/dev/hakios.audio.c
+audio    bsd/dev/hakios.sound.c
+audio    bsd/dev/hakios.speaker.c
+audio    bsd/dev/hakios.mic.c
+audio    bsd/dev/hakios.virtio_sound.c
+audio    bsd/dev/hakios.guard.c
+audio    bsd/dev/hakios.fuxi_audio.c
+
+power    bsd/dev/hakios.battery.c
+power    iokit/Kernel/hakios.battery.cpp
+power    bsd/dev/hakios.cpufreq.c
+
+wifi     bsd/dev/hakios.wifi.c
+wifi     bsd/dev/hakios.wlfw.c
+wifi     bsd/dev/hakios.lx.c
+wifi     bsd/dev/hakios.sta.c
+wifi     bsd/dev/hakios.apple80211.c
+wifi     iokit/Kernel/hakios.wlan.cpp
+wifi     bsd/dev/hakios.fuxi_wifi_probe.c
+wifi     bsd/dev/hakios.fuxi_wifi_power.c
+wifi     bsd/dev/hakios.fuxi_wifi_power.h
+wifi     bsd/dev/hakios.fuxi_pcie.c
+wifi     bsd/dev/hakios.fuxi_pcie.h
+wifi     bsd/dev/hakios.fuxi_pcie_phy.inc
+wifi     bsd/dev/hakios.fuxi_wifi.c
+
+modem    bsd/dev/hakios.mpss.c
+modem    bsd/dev/hakios.cell.c
+modem    bsd/dev/hakios.qmi.c
+modem    bsd/dev/hakios.nas.c
+modem    bsd/dev/hakios.ipa.c
+
+net      bsd/dev/hakios.net.c
+net      bsd/dev/hakios.virtio_net.c
+
+core     bsd/dev/hakios.version.c
+core     bsd/dev/hakios.platform.c
+core     bsd/dev/hakios.stubs.c
+core     iokit/Kernel/hakios.stubs.cpp
+core    bsd/dev/hakios.socinfo.c
+power   bsd/dev/hakios.thermal.c
+power   bsd/dev/hakios.pmic.c
+power   bsd/dev/hakios.battguard.c
+bluetooth bsd/dev/hakios.bt.c
+bluetooth bsd/dev/hakios.fuxi_bt.c

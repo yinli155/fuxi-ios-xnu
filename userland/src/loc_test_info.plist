@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>LocTest</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.hakios.loc-test</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>LocTest</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>MinimumOSVersion</key>
+	<string>16.0</string>
+	<key>SBAppTags</key>
+	<array>
+		<string>hidden</string>
+	</array>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Diagnostic tool verifying CoreLocation and GPS/WiFi location fixes.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Diagnostic tool verifying CoreLocation and GPS/WiFi location fixes.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Diagnostic tool verifying CoreLocation and GPS/WiFi location fixes.</string>
+</dict>
+</plist>
